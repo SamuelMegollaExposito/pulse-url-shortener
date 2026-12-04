@@ -1,0 +1,21 @@
+{
+  "name": "pulse-url-shortener",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Enterprise URL shortener with real-time analytics (monorepo root).",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "infra:up": "docker compose up -d postgres redis",
+    "infra:down": "docker compose down",
+    "lint": "npm --prefix backend run lint",
+    "test": "npm --prefix backend test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
