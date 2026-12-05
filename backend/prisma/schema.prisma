@@ -1,0 +1,77 @@
+// Pulse URL shortener — relational model.
+//
+// Design notes:
+//  * snake_case table/column names (via @map) keep raw SQL analytics readable.
+//  * `click_events` is an append-only time-series table. Its composite index
+//    (short_url_id, clicked_at) turns every per-link analytics query into a
+//    narrow index range scan instead of a sequential scan.
+//  * A BRIN index on `clicked_at` is a few KB in size and serves global
+//    time-range scans such as retention/purge jobs.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Registered account that owns and manages short URLs.
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique @db.VarChar(255)
+  name         String     @db.VarChar(100)
+  passwordHash String     @map("password_hash") @db.VarChar(100)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  shortUrls    ShortUrl[]
+
+  @@map("users")
+}
+
+/// A short code that redirects to a long target URL.
+model ShortUrl {
+  id          String       @id @default(uuid()) @db.Uuid
+  /// Base62 generated code or user supplied custom slug (case-sensitive).
+  code        String       @unique @db.VarChar(32)
+  targetUrl   String       @map("target_url") @db.Text
+  title       String?      @db.VarChar(200)
+  isCustom    Boolean      @default(false) @map("is_custom")
+  isActive    Boolean      @default(true) @map("is_active")
+  expiresAt   DateTime?    @map("expires_at") @db.Timestamptz(3)
+  /// Denormalized counter maintained by the analytics worker (cheap list views).
+  clickCount  Int          @default(0) @map("click_count")
+  userId      String       @map("user_id") @db.Uuid
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clickEvents ClickEvent[]
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// Dashboard listing: "my links, newest first".
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("short_urls")
+}
+
+/// One redirect hit. Append-only, written in batches by the analytics worker.
+model ClickEvent {
+  id         BigInt   @id @default(autoincrement())
+  shortUrlId String   @map("short_url_id") @db.Uuid
+  shortUrl   ShortUrl @relation(fields: [shortUrlId], references: [id], onDelete: Cascade)
+  clickedAt  DateTime @map("clicked_at") @db.Timestamptz(3)
+  /// HMAC-SHA256 of the truncated client IP (never the raw address).
+  ipHash     String   @map("ip_hash") @db.VarChar(64)
+  browser    String   @db.VarChar(50)
+  os         String   @db.VarChar(50)
+  deviceType String   @map("device_type") @db.VarChar(20)
+  /// Referrer host name, or "Direct" when absent.
+  referrer   String   @db.VarChar(255)
+  /// ISO 3166-1 alpha-2 country code, "ZZ" when unknown.
+  country    String   @db.Char(2)
+
+  /// Time-series access path: WHERE short_url_id = $1 AND clicked_at BETWEEN $2 AND $3.
+  @@index([shortUrlId, clickedAt], map: "click_events_short_url_id_clicked_at_idx")
+  @@index([clickedAt], type: Brin, map: "click_events_clicked_at_brin_idx")
+  @@map("click_events")
+}
