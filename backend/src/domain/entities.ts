@@ -35,6 +35,54 @@ export interface ShortUrl {
 }
 
 /**
+ * Click captured on the redirect hot path, before enrichment.
+ *
+ * @description This is the message placed on the Redis stream. It is intentionally cheap to
+ * build: the IP is already pseudonymized, but `User-Agent` parsing and referrer normalization
+ * are deferred to the worker.
+ */
+export interface RawClickEvent {
+  shortUrlId: string;
+  /** ISO-8601 timestamp of the redirect. */
+  clickedAt: string;
+  ipHash: string;
+  userAgent: string;
+  referrer: string | null;
+  country: string | null;
+}
+
+/** Enriched click, ready to be inserted into `click_events`. */
+export interface ClickEventRecord {
+  shortUrlId: string;
+  clickedAt: Date;
+  ipHash: string;
+  browser: string;
+  os: string;
+  deviceType: string;
+  referrer: string;
+  country: string;
+}
+
+/** Lifecycle status derived from `isActive` and `expiresAt`. */
+export type LinkStatus = 'active' | 'disabled' | 'expired';
+
+/**
+ * Computes the effective status of a link.
+ *
+ * @param link - Link (or cached projection) to evaluate.
+ * @param now - Reference instant (injectable for tests).
+ * @returns `disabled` has precedence over `expired`.
+ */
+export function linkStatus(
+  link: { isActive: boolean; expiresAt: Date | null },
+  now: Date = new Date(),
+): LinkStatus {
+  if (!link.isActive) return 'disabled';
+  if (link.expiresAt && link.expiresAt.getTime() <= now.getTime()) return 'expired';
+  return 'active';
+}
+
+/**
  * Strips sensitive fields from a {@link User}.
  *
  * @param user - Full user entity.
