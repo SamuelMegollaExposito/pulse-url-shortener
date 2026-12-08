@@ -36,7 +36,19 @@ export const envSchema = z.object({
   HOST: z.string().default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  TRUST_PROXY: booleanFlag(true),
+  /**
+   * Which upstream proxies may set `X-Forwarded-For`: `true`, `false` or a comma separated list
+   * of IPs/CIDRs/keywords understood by `proxy-addr`. Trusting every hop would let any client
+   * spoof its IP and bypass the rate limiter, so only private networks are trusted by default.
+   */
+  TRUST_PROXY: z
+    .string()
+    .default('loopback,linklocal,uniquelocal')
+    .transform((value): boolean | string[] => {
+      if (value === 'true') return true;
+      if (value === 'false') return false;
+      return value.split(',').map((item) => item.trim());
+    }),
 
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
@@ -47,6 +59,28 @@ export const envSchema = z.object({
 
   PUBLIC_BASE_URL: z.url().default('http://localhost:3000'),
   CORS_ORIGINS: csvList,
+
+  /** Key of the Feistel permutation that scrambles generated codes. */
+  CODE_SECRET: z.string().min(16, 'CODE_SECRET must be at least 16 characters long'),
+  /** HMAC key used to pseudonymize visitor IP addresses. */
+  IP_HASH_SECRET: z.string().min(16, 'IP_HASH_SECRET must be at least 16 characters long'),
+
+  CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
+  NEGATIVE_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(30),
+
+  RATE_LIMIT_REDIRECT_MAX: z.coerce.number().int().positive().default(120),
+  RATE_LIMIT_REDIRECT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  RATE_LIMIT_CREATE_MAX: z.coerce.number().int().positive().default(30),
+  RATE_LIMIT_CREATE_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  RATE_LIMIT_AUTH_MAX: z.coerce.number().int().positive().default(10),
+  RATE_LIMIT_AUTH_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+
+  CLICK_STREAM_KEY: z.string().min(1).default('pulse:clicks'),
+  CLICK_STREAM_MAX_LENGTH: z.coerce.number().int().positive().default(1_000_000),
+  WORKER_BATCH_SIZE: z.coerce.number().int().min(1).max(5000).default(500),
+  WORKER_BLOCK_MS: z.coerce.number().int().min(10).default(2000),
+  /** Runs the click worker inside the API process (handy for local development). */
+  RUN_WORKER_IN_PROCESS: booleanFlag(false),
 });
 
 /** Strongly typed, validated runtime configuration. */
