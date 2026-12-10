@@ -1,5 +1,17 @@
 name: pulse-url-shortener
 
+# Configuration shared by the API and the worker (same image, different command).
+x-backend-env: &backend-env
+  NODE_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-pulse}:${POSTGRES_PASSWORD:-pulse}@postgres:5432/${POSTGRES_DB:-pulse}?schema=public
+  REDIS_URL: redis://redis:6379/0
+  JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-change-me-in-production}
+  CODE_SECRET: ${CODE_SECRET:-demo-only-code-secret-change-me}
+  IP_HASH_SECRET: ${IP_HASH_SECRET:-demo-only-ip-secret-change-me}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8088,http://localhost:5173}
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -34,6 +46,39 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build: ./backend
+    image: pulse-url-shortener/backend:local
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: 'true'
+      SEED_ON_START: 'true'
+    ports:
+      - '${API_PORT:-3000}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      retries: 5
+
+  worker:
+    image: pulse-url-shortener/backend:local
+    restart: unless-stopped
+    command: ['node', 'dist/worker.js']
+    environment:
+      <<: *backend-env
+    depends_on:
+      # The API container applies migrations; start consuming once the schema exists.
+      api:
+        condition: service_healthy
 
 volumes:
   postgres-data:
