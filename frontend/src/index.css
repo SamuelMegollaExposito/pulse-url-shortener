@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Brand = categorical slot 1 (blue) and its sequential ramp. */
+  --color-brand-50: #eef5fe;
+  --color-brand-100: #cce3fd;
+  --color-brand-500: #257de0;
+  --color-brand-600: #2370cd;
+  --color-brand-700: #1b64be;
+
+  /* Neutral inks and surfaces from the chart chrome spec. */
+  --color-ink: #191919;
+  --color-ink-2: #666666;
+  --color-plane: #f9f9f9;
+  --color-hairline: #e7e7e7;
+}
+
+body {
+  @apply bg-plane text-ink antialiased;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
