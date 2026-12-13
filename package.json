@@ -10,7 +10,9 @@
   "scripts": {
     "infra:up": "docker compose up -d postgres redis",
     "infra:down": "docker compose down",
-    "lint": "npm --prefix backend run lint",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
     "test": "npm --prefix backend test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
