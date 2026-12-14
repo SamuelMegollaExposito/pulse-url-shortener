@@ -21,7 +21,7 @@ import { QrModal } from '../components/QrModal';
 import { RangeSelector } from '../components/RangeSelector';
 import { StatusBadge } from '../components/StatusBadge';
 import { Button, Card, CardHeader, ErrorMessage, Spinner } from '../components/ui';
-import { countryFlag, countryName, formatDate, formatNumber } from '../lib/format';
+import { countryName, formatDate, formatNumber } from '../lib/format';
 import { useLink, useLinkAnalytics } from '../lib/queries';
 import type { AnalyticsRange, Granularity } from '../lib/types';
 
@@ -171,7 +171,12 @@ export function LinkAnalyticsPage() {
               items={report.breakdowns.countries}
               renderLabel={(code) => (
                 <>
-                  <span aria-hidden>{countryFlag(code)}</span>
+                  <span
+                    aria-hidden
+                    className="inline-flex w-7 justify-center rounded bg-plane font-mono text-[11px] text-ink-2"
+                  >
+                    {code === 'ZZ' ? '··' : code}
+                  </span>
                   {countryName(code)}
                 </>
               )}

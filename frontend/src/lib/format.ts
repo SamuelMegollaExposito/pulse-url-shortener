@@ -55,15 +55,6 @@ export function formatBucket(iso: string, granularity: Granularity, long = false
   });
 }
 
-/**
- * @param code - ISO 3166-1 alpha-2 code (`ZZ` = unknown).
- * @returns Flag emoji built from regional indicator symbols.
- */
-export function countryFlag(code: string): string {
-  if (!/^[A-Z]{2}$/.test(code) || code === 'ZZ') return '🌐';
-  return String.fromCodePoint(...[...code].map((char) => 0x1f1e6 + char.charCodeAt(0) - 65));
-}
-
 /** @returns English country name, or `"Unknown"`. */
 export function countryName(code: string): string {
   if (code === 'ZZ') return 'Unknown';

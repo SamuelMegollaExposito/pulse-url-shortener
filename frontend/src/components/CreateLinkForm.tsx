@@ -7,6 +7,17 @@ import { CopyButton } from './CopyButton';
 import { Button, Card, CardHeader, ErrorMessage, Field } from './ui';
 
 /**
+ * Formats a date for `<input type="datetime-local">` (local time, minute precision).
+ *
+ * @param date - Instant to format.
+ * @returns e.g. `"2026-12-15T18:30"`.
+ */
+function toLocalInputValue(date: Date): string {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+/**
  * Form to shorten a URL, with optional custom alias, title and expiration date.
  * On success it shows the new short URL with a copy button.
  */
@@ -76,7 +87,13 @@ export function CreateLinkForm() {
               placeholder="winter-sale"
               hint="3–32 letters, digits, - or _"
             />
-            <Field label="Expires at" name="expiresAt" type="datetime-local" />
+            <Field
+              label="Expires at"
+              name="expiresAt"
+              type="datetime-local"
+              min={toLocalInputValue(new Date())}
+              hint="Optional, in your local time"
+            />
           </div>
         )}
 
