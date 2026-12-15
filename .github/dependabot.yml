@@ -1,9 +1,14 @@
 version: 2
 updates:
+  # Major npm upgrades (Prisma, Vite, ESLint, Vitest, ...) are planned manually:
+  # they usually require code or configuration migrations, not a lockfile bump.
   - package-ecosystem: npm
     directory: /backend
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       backend-minor:
         update-types: [minor, patch]
@@ -11,6 +16,9 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       frontend-minor:
         update-types: [minor, patch]
