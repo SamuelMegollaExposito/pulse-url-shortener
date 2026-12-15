@@ -1,6 +1,6 @@
 {
   "name": "pulse-url-shortener",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Enterprise URL shortener with real-time analytics (monorepo root).",
   "license": "MIT",
